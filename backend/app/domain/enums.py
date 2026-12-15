@@ -16,7 +16,7 @@ class MessageRole(StrEnum):
     ASSISTANT = "assistant"
 
 class MessageStatus(StrEnum):
-    PENDING = "penging"
+    PENDING = "pending"
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
