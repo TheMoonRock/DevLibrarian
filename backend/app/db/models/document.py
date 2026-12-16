@@ -1,9 +1,10 @@
 from datetime import datetime
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, str_enum
 from app.domain.enums import DocumentStatus
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
 
 class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "documents"
@@ -21,7 +22,7 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         # Второй аргумент - это имя типа Enum в самой базе данных
         str_enum(DocumentStatus, "document_status"),
         default=DocumentStatus.PENDING,
-        index=True
+        index=True,
     )
     error_message: Mapped[str | None] = mapped_column(Text)
     embedding_model: Mapped[str | None] = mapped_column(String(128))
@@ -31,5 +32,5 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint("length(sha256) = 64", name="sha256_length"),
-        CheckConstraint("chunk_count >= 0", name="chunk_count_not_negative")
+        CheckConstraint("chunk_count >= 0", name="chunk_count_not_negative"),
     )
