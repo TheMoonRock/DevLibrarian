@@ -1,14 +1,39 @@
-from datetime import datetime
-from sqlalchemy import DateTime, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+import uuid
 
-class Base(DeclarativeBase):
-    pass
+from sqlalchemy import Column, ForeignKey, Index, String, Table, Uuid
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-class TimestampMixin:
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, str_enum
+from app.domain.enums import ChatMode
+
+chat_documents = Table(
+    "chat_document",
+    Base.metadata,
+    Column("chat_id", Uuid, ForeignKey("chats.id", ondelete="CASCADE"), primary_key=True),
+    Column("document_id", Uuid, ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True),
+    Index("ix_chat_documents_document_id", "document_id")
+)
+
+class Chat(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "chats"
+
+    title: Mapped[str] = mapped_column(String(256), default="New chat")
+    mode: Mapped[ChatMode] = mapped_column(
+        str_enum(ChatMode, "chat_mode"),
+        default=ChatMode.CLASSIC
     )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="chat",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+        order_by="Message.created_at"
     )
+    documents: Mapped[list["Document"]] = relationship(
+        secondary=chat_documents, lazy="raise"
+    )
+
+    @property
+    def document_ids(self) -> list[uuid.UUID]:
+        return [d.id for d in self.documents]
